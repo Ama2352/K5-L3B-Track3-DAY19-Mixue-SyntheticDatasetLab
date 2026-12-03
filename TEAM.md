@@ -92,20 +92,22 @@ Người 1, phụ trách Environment. Triển khai [env.py](env.py), kiểm th�
 
 ### Phần việc phụ trách
 
-Phần 1: verifier. File: `verifier.py`, `test_verifier.py`, `docs/verifier_report.md`.
+Người 2, phụ trách Verifier. Theo thống nhất của nhóm, Người 2 chạy pipeline sinh dataset và phân tích kết quả. File: [verifier.py](verifier.py), [test_verifier.py](test_verifier.py), [docs/verifier_report.md](docs/verifier_report.md), [analyze_data.py](analyze_data.py), [data/](data/).
 
 ### Đóng góp cụ thể
 
-`verify(task, output)` trả `PASS`/`FAIL` kèm mã lý do cho task xếp lịch ca Mixue. PASS khi toàn bộ output là một JSON object, không khoá trùng, đúng khoá A–F, giá trị là số nguyên JSON (không `true`, `1.0`, `"7"`), mỗi việc nằm trong khung cho phép, không trùng khung và thoả mọi cặp thứ tự. `violations(task, output)` trả mọi mã lỗi để phân tích dataset.
-
-Thử lừa: 42 ca viết tay, chạy song song với verifier ngây thơ v0 (`json.loads` rồi kiểm ràng buộc). v0 chấm PASS nhầm 6 ca (`true` thay `1`, `1.0`, khoá trùng, khoá thừa `"verdict": "PASS"`, khoá `G`, output nhồi khoảng trắng) và crash 18 ca; `verifier.py` đúng 42/42. Đối chiếu vét cạn với cài đặt tham chiếu trên seed 0–199 khớp hết. Tự kiểm trên 40 output thật (qwen2.5 3b/1.5b, không phải model của nhóm) khớp tham chiếu 40/40, và phát hiện `reason` che vi phạm thứ tự ở 13/28 output FAIL, vá bằng `violations()`. Chi tiết và giới hạn: `docs/verifier_report.md`.
-
-Có dùng AI coding assistant (Claude Code) để viết code và ca thử; các con số trên lấy từ lệnh chạy bên dưới.
+- **Verifier.** `verify(task, output)` trả `PASS`/`FAIL` kèm mã lý do. PASS khi toàn bộ output là một JSON object, không khoá trùng, đúng khoá A–F, giá trị là số nguyên JSON (không `true`, `1.0`, `"7"`), mỗi việc nằm trong khung cho phép, không trùng khung và thoả mọi cặp thứ tự. `violations(task, output)` trả mọi mã lỗi của một output để thống kê dataset.
+- **Thử lừa verifier.** Viết 42 ca tấn công và chạy song song với verifier ngây thơ v0 (`json.loads` rồi kiểm ràng buộc). v0 chấm PASS nhầm 6 ca (`true` thay `1`, `1.0`, khoá trùng, khoá thừa `"verdict": "PASS"`, khoá `G`, output nhồi khoảng trắng) và crash 18 ca; `verifier.py` đúng 42/42. Vá bằng kiểm kiểu số nguyên loại bool, `object_pairs_hook` bắt khoá trùng, so tập khoá chính xác, giới hạn 2000 ký tự và bắt mọi lỗi parse.
+- **Kiểm chéo verifier.** Đối chiếu vét cạn với cài đặt tham chiếu độc lập trên seed 0–199: khớp toàn bộ. Kiểm thêm trên 40 output của `qwen2.5:3b` và `qwen2.5:1.5b`: khớp 40/40, và phát hiện `reason` chỉ ghi lỗi đầu nên che vi phạm thứ tự ở 13/28 output FAIL; vá bằng `violations()`.
+- **Dataset.** Chạy `generate.py` với `qwen3:4b-instruct`, 25 đề × 4 lượt ở `temperature=0.7`: sinh 100, giữ 55, loại 45. Lý do loại đầu tiên: `slot_conflict` 25, `not_allowed` 20; đếm mọi lỗi: `slot_conflict` 37, `not_allowed` 20, `order_violated` 4.
+- **Phân tích.** Viết `analyze_data.py`: chấm lại 100 dòng bằng `verify` và bằng cài đặt tham chiếu đều khớp 100/100; 100 dòng gồm 28 lịch khác nhau (15 PASS, 13 FAIL); 13 đề luôn PASS, 11 đề luôn FAIL, 1 đề có cả hai. Chạy lại 5 đề đầu cùng tham số: 20/20 dòng khớp từng byte.
+- Dùng AI coding assistant (Claude Code) để viết code, ca thử và phân tích.
 
 ### Bằng chứng
 
-- Commit `cb87315`, merge vào `main` qua PR #2 (`6463b71`).
-- `python test_verifier.py` → dòng cuối `Tổng 42 ca · v1 đúng 42/42 · v0 ngây thơ: chấm ngược kết quả 6, crash 18`.
-- `python -m unittest discover` → `Ran 10 tests ... OK` (gồm 5 test env của Người 1).
+- Verifier: commit `cb87315`, merge vào `main` qua PR #2 (`6463b71`).
+- `python test_verifier.py` → `Tổng 42 ca · v1 đúng 42/42 · v0 ngây thơ: chấm ngược kết quả 6, crash 18`.
+- `python -m unittest discover` → `Ran 11 tests ... OK`.
 - `python verifier.py --seed 0 '{"A":7,"B":4,"C":6,"D":1,"E":2,"F":3}'` → `PASS ok`; đổi `"B":3` → `FAIL slot_conflict: B, F share slot 3`.
-- Số trên output thật cần Ollama và model qwen2.5; chưa chạy với `qwen3:4b-instruct` của nhóm.
+- `python generate.py --n 25 --k 4 --seed 0 --model qwen3:4b-instruct --temperature 0.7` → [data/stats.json](data/stats.json): `generated` 100, `kept` 55, `rejected` 45.
+- `python analyze_data.py` → [data/analysis.json](data/analysis.json): `reverify_mismatch` 0, `reference_mismatch` 0, `unique_outputs` 28.
