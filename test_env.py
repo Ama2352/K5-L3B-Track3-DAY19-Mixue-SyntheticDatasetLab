@@ -59,3 +59,12 @@ class EnvironmentTests(unittest.TestCase):
             "stream": False,
             "options": {"seed": 17, "temperature": 0},
         })
+
+    @patch("env.urlopen")
+    def test_call_model_forwards_nonzero_temperature(self, urlopen):
+        urlopen.return_value = BytesIO(b'{"response": "{}"}')
+        env.call_model("schedule it", seed=17, temperature=0.7)
+        self.assertEqual(
+            json.loads(urlopen.call_args.args[0].data)["options"],
+            {"seed": 17, "temperature": 0.7},
+        )

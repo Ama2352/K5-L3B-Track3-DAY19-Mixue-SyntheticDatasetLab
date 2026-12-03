@@ -87,6 +87,7 @@ def call_model(
     *,
     model: str = DEFAULT_MODEL,
     seed: int = 0,
+    temperature: float = 0.0,
     base_url: str = "http://127.0.0.1:11434",
     timeout: float = 120,
 ) -> str:
@@ -98,7 +99,7 @@ def call_model(
             "prompt": prompt,
             "format": "json",
             "stream": False,
-            "options": {"seed": seed, "temperature": 0},
+            "options": {"seed": seed, "temperature": temperature},
         }).encode("utf-8"),
         headers={"Content-Type": "application/json"},
         method="POST",
@@ -112,12 +113,18 @@ def call_model(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--seed", type=int, default=0, help="Seed for generating the task")
     parser.add_argument("--model", help="Call this Ollama model and print its response")
+    parser.add_argument("--model-seed", type=int, help="Ollama seed (defaults to --seed)")
+    parser.add_argument("--temperature", type=float, default=0.0, help="Ollama temperature")
     args = parser.parse_args()
     task = reset(args.seed)
     if args.model:
-        print(step(call_model(task["prompt"], seed=args.seed, model=args.model)))
+        model_seed = args.seed if args.model_seed is None else args.model_seed
+        output = call_model(
+            task["prompt"], model=args.model, seed=model_seed, temperature=args.temperature
+        )
+        print(step(output))
     else:
         print(json.dumps(task, indent=2))
 
