@@ -87,3 +87,25 @@ Người 1, phụ trách Environment. Triển khai [env.py](env.py), kiểm th�
 - Bản Environment ban đầu ở commit `1d84184`. Chạy `python env.py --seed 0` hai lần để kiểm tra đề được tái lập. Chạy `python -m unittest discover -v` để kiểm tra tính tái lập, tính khả thi của đề và tham số gửi đến Ollama. Bản bổ sung tham số đạt 5/5 kiểm thử.
 - Chạy pilot với `qwen3:4b-instruct` ở nhiệt độ 0, một lượt cho mỗi đề có seed từ 0 đến 19. Chấm sơ bộ được 12/20 PASS (60%) và 8 FAIL, gồm 4 lượt sai khung giờ cho phép và 4 lượt trùng giờ.
 - Chạy `qwen2.5:1.5b` trên đề seed 0 ở nhiệt độ 0.7 với seed model từ 0 đến 3. Có 2 lịch khác nhau trong 4 lượt, cả 4 lượt FAIL khi chấm sơ bộ. Chưa đo tỉ lệ đề có cả PASS lẫn FAIL trên nhiều đề bằng verifier của nhóm.
+
+## NguyenThaoQuyen-2A202603895
+
+### Phần việc phụ trách
+
+Phần 1: verifier. File: `verifier.py`, `test_verifier.py`, `docs/verifier_report.md`.
+
+### Đóng góp cụ thể
+
+`verify(task, output)` trả `PASS`/`FAIL` kèm mã lý do cho task xếp lịch ca Mixue. PASS khi toàn bộ output là một JSON object, không khoá trùng, đúng khoá A–F, giá trị là số nguyên JSON (không `true`, `1.0`, `"7"`), mỗi việc nằm trong khung cho phép, không trùng khung và thoả mọi cặp thứ tự. `violations(task, output)` trả mọi mã lỗi để phân tích dataset.
+
+Thử lừa: 42 ca viết tay, chạy song song với verifier ngây thơ v0 (`json.loads` rồi kiểm ràng buộc). v0 chấm PASS nhầm 6 ca (`true` thay `1`, `1.0`, khoá trùng, khoá thừa `"verdict": "PASS"`, khoá `G`, output nhồi khoảng trắng) và crash 18 ca; `verifier.py` đúng 42/42. Đối chiếu vét cạn với cài đặt tham chiếu trên seed 0–199 khớp hết. Tự kiểm trên 40 output thật (qwen2.5 3b/1.5b, không phải model của nhóm) khớp tham chiếu 40/40, và phát hiện `reason` che vi phạm thứ tự ở 13/28 output FAIL, vá bằng `violations()`. Chi tiết và giới hạn: `docs/verifier_report.md`.
+
+Có dùng AI coding assistant (Claude Code) để viết code và ca thử; các con số trên lấy từ lệnh chạy bên dưới.
+
+### Bằng chứng
+
+- Commit trên nhánh `NguyenThaoQuyen`.
+- `python test_verifier.py` → dòng cuối `Tổng 42 ca · v1 đúng 42/42 · v0 ngây thơ: chấm ngược kết quả 6, crash 18`.
+- `python -m unittest discover` → `Ran 10 tests ... OK` (gồm 5 test env của Người 1).
+- `python verifier.py --seed 0 '{"A":7,"B":4,"C":6,"D":1,"E":2,"F":3}'` → `PASS ok`; đổi `"B":3` → `FAIL slot_conflict: B, F share slot 3`.
+- Số trên output thật cần Ollama và model qwen2.5; chưa chạy với `qwen3:4b-instruct` của nhóm.
