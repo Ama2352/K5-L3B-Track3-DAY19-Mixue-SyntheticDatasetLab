@@ -2,8 +2,8 @@
 
 Hợp đồng với hai file còn lại:
   env.py      : reset(seed) -> {"id": str, "prompt": str, "answer": {...}}
-                call_model(prompt, *, model=..., seed=...) -> str   (Ollama)
-  verifier.py : verify(task, output) -> (passed: bool, reason: str)
+                call_model(prompt, *, model=..., seed=..., temperature=...) -> str
+  verifier.py : verify(task, output) -> ("PASS" | "FAIL", reason: str)
 
 Chạy:
   python generate.py --n 50 --k 4 --seed 0            # env/verifier thật
@@ -15,6 +15,8 @@ import json
 import random
 from collections import Counter
 from pathlib import Path
+
+from verifier import FAIL, PASS, reason_code
 
 
 def mock_parts():
@@ -31,12 +33,12 @@ def mock_parts():
 
     def verify(task, output):
         if not output.strip():
-            return False, "output rỗng"
+            return FAIL, "empty_output"
         if not output.strip().lstrip("-").isdigit():
-            return False, "không phải số"
+            return FAIL, "wrong_type"
         if int(output) != task["answer"]:
-            return False, "sai đáp án"
-        return True, "đúng đáp án"
+            return FAIL, "wrong_answer"
+        return PASS, "ok"
 
     return reset, ask_model, verify
 
@@ -47,15 +49,15 @@ def run(n, k, seed, reset, ask_model, verify):
         task = reset(seed + i)
         ids.append(task["id"])
         for j in range(k):
-            # seed riêng cho từng lượt để chạy lại ra cùng kết quả (nếu model tôn trọng seed)
+            # Đổi seed model theo lượt, giữ nguyên đề trong cả vòng lặp.
             output = ask_model(task["prompt"], seed * 100_000 + i * 1000 + j)
             try:
-                passed, reason = verify(task, output)
-            except Exception as e:  # verifier crash = loại, không được tính là PASS
-                passed, reason = False, f"verifier lỗi: {type(e).__name__}: {e}"
+                verdict, reason = verify(task, output)
+            except Exception as e:
+                verdict, reason = FAIL, f"verifier_error: {type(e).__name__}: {e}"
             row = {**task, "attempt": j, "output": output,
-                   "verdict": "PASS" if passed else "FAIL", "reason": reason}
-            (kept if passed else rejected).append(row)
+                   "verdict": verdict, "reason": reason}
+            (kept if verdict == PASS else rejected).append(row)
 
     per_task = Counter()  # số lượt PASS của mỗi task
     for r in kept:
@@ -66,7 +68,7 @@ def run(n, k, seed, reset, ask_model, verify):
         "generated": n * k, "kept": len(kept), "rejected": len(rejected),
         "pass_rate": round(len(kept) / (n * k), 3) if n * k else 0,
         "tasks_with_pass_and_fail": mixed,
-        "reject_reasons": dict(Counter(r["reason"] for r in rejected).most_common()),
+        "reject_reasons": dict(Counter(reason_code(r["reason"]) for r in rejected).most_common()),
     }
     assert stats["kept"] + stats["rejected"] == stats["generated"]
     return kept, rejected, stats
@@ -89,19 +91,23 @@ def main():
     p.add_argument("--out", default="data")
     p.add_argument("--mock", action="store_true", help="dùng env/model/verifier giả")
     p.add_argument("--model", help="tên model Ollama, mặc định theo env.DEFAULT_MODEL")
+    p.add_argument("--temperature", type=float, default=0.7, help="nhiệt độ lấy mẫu Ollama")
     a = p.parse_args()
 
     if a.mock:
         reset, ask_model, verify = mock_parts()
     else:
-        from env import reset, call_model
+        from env import DEFAULT_MODEL, call_model, reset
         from verifier import verify
 
+        model = a.model or DEFAULT_MODEL
+
         def ask_model(prompt, seed):
-            kw = {"model": a.model} if a.model else {}
-            return call_model(prompt, seed=seed, **kw)
+            return call_model(prompt, model=model, seed=seed, temperature=a.temperature)
 
     kept, rejected, stats = run(a.n, a.k, a.seed, reset, ask_model, verify)
+    if not a.mock:
+        stats.update(model=model, temperature=a.temperature)
     save(Path(a.out), kept, rejected, stats)
 
     print(f"| Sinh | Giữ (PASS) | Loại (FAIL) | Pass rate | Task có cả PASS lẫn FAIL |")

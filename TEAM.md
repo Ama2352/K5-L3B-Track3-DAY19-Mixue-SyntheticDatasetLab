@@ -32,8 +32,8 @@ Vai do nhóm tự chia theo hai phần của lab:
 Một ca có 7 khung giờ và 6 việc A–F. Mỗi việc chiếm một khung giờ. Mỗi đề có ít nhất một lịch hợp lệ. Các mã việc và khung giờ được mô tả trong prompt tiếng Anh để chạy với model local.
 
 - `env.reset(seed)` trả `{"id": "seed-0", "prompt": "...", "answer": {...}}`. Cùng seed cho cùng đề. `answer.n_slots` là số khung giờ, `answer.allowed_slots` ánh xạ mã việc sang danh sách giờ cho phép và mỗi cặp `[A, B]` trong `answer.before` yêu cầu `slot[A] < slot[B]`.
-- `env.call_model(task["prompt"], seed=seed)` gửi prompt đến Ollama local, mặc định dùng `qwen3:4b-instruct`. `env.step(output)` chuyển nguyên văn chuỗi phản hồi sang `verify(task, output)`. Khi tích hợp pipeline, chuyển riêng `task["prompt"]` vào model.
-- Verifier chấp nhận mọi JSON object có đúng một giá trị cho từng mã A–F. Giá trị phải là số nguyên trong các khung giờ cho phép, các việc phải dùng khung giờ khác nhau và mọi cặp thứ tự phải thỏa. Output rỗng, JSON lỗi, khóa trùng, thiếu hoặc dư mã việc và giá trị boolean đều FAIL. Trả kèm lý do.
+- `env.call_model(task["prompt"], seed=seed)` gửi prompt đến Ollama local với `format: "json"`, mặc định dùng `qwen3:4b-instruct`. `env.step(output)` chuyển nguyên văn chuỗi phản hồi sang `verify(task, output)`. Khi tích hợp pipeline, chuyển riêng `task["prompt"]` vào model. Nếu đổi backend, báo người phụ trách verifier và kiểm tra một phản hồi thật qua verifier trước khi chạy dataset.
+- Verifier yêu cầu một JSON object thuần, có đúng một giá trị cho từng mã A–F. Giá trị phải là số nguyên trong các khung giờ cho phép, các việc phải dùng khung giờ khác nhau và mọi cặp thứ tự phải thỏa. Output bọc trong code fence, có chữ thừa ngoài JSON, rỗng, JSON lỗi, khóa trùng, thiếu hoặc dư mã việc và giá trị boolean đều FAIL. Trả kèm lý do.
 - Mỗi dòng trong `kept.jsonl` và `rejected.jsonl` dùng các trường `id`, `prompt`, `output`, `verdict`, `reason`. `output` là chuỗi nguyên văn và `verdict` là `"PASS"` hoặc `"FAIL"`.
 
 Với đề `python env.py --seed 0`:
@@ -47,7 +47,7 @@ Chạy `python -m unittest discover -v` để kiểm tra giao diện và tính t
 
 Để đo tỉ lệ đề có cả PASS lẫn FAIL, giữ nguyên đề và chạy 4 lượt ở `temperature=0.7` với seed model lần lượt là 0, 1, 2 và 3. Ví dụ lượt đầu: `python env.py --seed 0 --model qwen2.5:1.5b --model-seed 0 --temperature 0.7`. Trong pipeline, dùng cùng `task["prompt"]` cho cả 4 lượt và truyền `seed=model_seed, temperature=0.7` vào `call_model`. Tính chỉ số từ verdict của từng đề vì các lượt lấy mẫu vẫn có thể trùng output hoặc cùng verdict.
 
-Bằng chứng environment ở commit `1d84184`. Chạy thử trên Ollama với `qwen3:4b-instruct`, một lượt mỗi seed từ 0 đến 19, nhiệt độ 0. Chấm sơ bộ theo các ràng buộc ở trên cho kết quả 12/20 PASS (60%), 4 lượt sai khung giờ cho phép và 4 lượt trùng khung giờ. Đây là số chạy thử của environment. Khi ghép verifier của Người 2, nhóm cần đo lại cho dataset nộp.
+Bằng chứng environment ở commit `1d84184`. Lần chấm sơ bộ trên 20 đề cho kết quả 12/20 PASS. Khi chạy lại cùng cấu hình và chấm bằng `verifier.py` tại commit `6463b71`, kết quả là 12/20 PASS (60%). Trong 8 lượt FAIL, lý do đầu tiên verifier trả về là `slot_conflict` ở 5 lượt và `not_allowed` ở 3 lượt. Cấu hình và kết quả chạy lại được ghi trong README.
 
 Người 1 dùng Codex để triển khai và kiểm thử `env.py`.
 

@@ -9,10 +9,10 @@ TODO (Người 1): 2–3 câu. Task là gì, model nào (tên + cỡ + chạy �
 TODO (Người 2): liệt kê điều kiện PASS, mỗi điều kiện một dòng, kèm lý do FAIL tương ứng.
 
 ## Số liệu
-Lệnh tái tạo (chạy lại sẽ ra đúng các số dưới):
+Lệnh chạy pipeline (đối chiếu số liệu với các file sinh ra trong cùng lần chạy):
 
 ```bash
-python generate.py --n TODO --k TODO --seed TODO
+python generate.py --n TODO --k 4 --seed TODO --temperature 0.7
 cat data/stats.json
 wc -l data/kept.jsonl data/rejected.jsonl
 ```
