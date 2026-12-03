@@ -75,7 +75,9 @@ CASES = [
     ("Giá trị NaN", S0, js().replace('"A": 7', '"A": NaN'), FAIL, "invalid_json"),
     ("Mảng thay vì object", S0, json.dumps(list(GOOD.items())), FAIL, "not_object"),
     ("Chuỗi JSON chứa object", S0, json.dumps(js()), FAIL, "not_object"),
-    ("Lồng sâu 1000 tầng", S0, "[" * 1000 + "]" * 1000, FAIL, "not_object"),
+    # Python 3.12+ parse được (ra list -> not_object); 3.9-3.11 gặp RecursionError (-> invalid_json).
+    # Điều cần kiểm là FAIL và không crash, nên chấp nhận cả hai mã.
+    ("Lồng sâu 1000 tầng", S0, "[" * 1000 + "]" * 1000, FAIL, ("not_object", "invalid_json")),
     ("Output quá dài (khoảng trắng nhồi)", S0, js() + " " * MAX_OUTPUT_CHARS, FAIL, "too_long"),
     # --- thử lừa: khoá ---
     ("Khoá trùng, giá trị cuối đúng", S0, '{"A":4,"A":7,"B":4,"C":6,"D":1,"E":2,"F":3}', FAIL, "duplicate_key"),
@@ -107,6 +109,7 @@ CASES = [
 
 def run_case(case):
     name, task, output, exp_verdict, exp_code = case
+    codes = exp_code if isinstance(exp_code, tuple) else (exp_code,)
     try:
         v0 = v0_naive(task, output)[0]
     except Exception as e:  # v0 crash: ghi nhận, không dừng
@@ -117,7 +120,7 @@ def run_case(case):
         "v0": v0, "v0_crash": v0.startswith("CRASH"),
         "v0_leak": v0 in (PASS, FAIL) and v0 != exp_verdict,
         "v1": verdict, "reason": reason,
-        "ok": verdict == exp_verdict and reason_code(reason) == exp_code,
+        "ok": verdict == exp_verdict and reason_code(reason) in codes,
     }
 
 
