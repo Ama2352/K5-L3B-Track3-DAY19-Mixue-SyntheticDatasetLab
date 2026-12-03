@@ -112,3 +112,23 @@ Người 2, phụ trách Verifier. Theo thống nhất của nhóm, Người 2 c
 - `python generate.py --n 25 --k 4 --seed 0 --model qwen3:4b-instruct --temperature 0.7` → [data/stats.json](data/stats.json): `generated` 100, `kept` 55, `rejected` 45.
 - `python analyze_data.py` → [data/analysis.json](data/analysis.json): `reverify_mismatch` 0, `reference_mismatch` 0, `unique_outputs` 28.
 - `python replay_data.py data` (sau khi merge PR #8): lọc lại 100 output đã lưu qua `generate.run` mới, không gọi model → `kept.jsonl` không đổi, `dataset.jsonl` 15 lịch đã khử trùng, `stats.json` thêm `all_violations` và `dataset_unique` 15.
+
+## VuNgocQuynhAnh-2A202603875
+
+### Phần việc phụ trách
+
+Người 3, phụ trách Dataset và README. File: [generate.py](generate.py), [test_generate.py](test_generate.py), khung [README_NHOM.md](README_NHOM.md).
+
+### Đóng góp cụ thể
+
+- **Pipeline.** Viết `generate.py`: `env.reset` → `env.call_model` → `verifier.verify`, ghi `kept.jsonl`, `rejected.jsonl` (mỗi dòng có `verdict`, `reason`) và `stats.json`; tự đếm sinh/giữ/loại, pass rate, số đề có cả PASS lẫn FAIL, lý do loại; `--mock` để thử vòng lặp không cần model.
+- **Lỗi khi ghép.** Phát hiện `verify` trả chuỗi `"FAIL"` nhưng pipeline kiểm `if verdict`, nên giữ cả output sai (model giả luôn sai mà 9/9 dòng được giữ); ghi trong PR #3. Bản sửa trên `main` là commit `6c86975` của Người 1; tôi thêm test chặn lỗi này.
+- **Khử trùng và đếm đủ lỗi** (PR #8). `dedup()` bỏ lượt PASS trùng (cùng đề + cùng JSON, bỏ qua thứ tự khoá và khoảng trắng), ghi `dataset.jsonl`; `--dedup DIR` khử trùng dữ liệu có sẵn không cần gọi model. Đếm `violations()` vào `all_violations` vì `reason` chỉ ghi lỗi đầu.
+- Dùng Claude Code để hỗ trợ viết `generate.py`, test và khung README.
+
+### Bằng chứng
+
+- Commit `66cd2e3`, `6c89275` (PR #3); `8492a46`, `9579abc` (PR #8).
+- `python -m unittest test_generate` → 4/4 OK.
+- Kiểm vòng lặp không cần model: `python generate.py --mock --n 20 --k 4 --out /tmp/mock` → sinh 80, giữ 20 (12 sau khử trùng), loại 60; chạy hai lần ra giống nhau. Đây là env/model giả (phép cộng), không phải dataset nộp.
+- Dataset nộp do Người 2 chạy bằng `generate.py` (xem mục của Người 2 và `data/stats.json`).

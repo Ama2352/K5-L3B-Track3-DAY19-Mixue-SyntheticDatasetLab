@@ -1,6 +1,4 @@
-# LAB 19 · <TenNhom> · <Task>
-
-> TODO: mọi chỗ `TODO` phải điền từ output thật. Không điền số nào không có trong `data/stats.json`.
+# LAB 19 · Mixue · Xếp lịch ca Mixue
 
 ## Làm gì
 TODO (Người 1): 2–3 câu. Task là gì, model nào (tên + cỡ + chạy ở đâu), vì sao task đáng làm.
@@ -95,5 +93,5 @@ Kiểm thêm:
 - Độ khó lệch về hai đầu: 13 đề model luôn đúng, 11 đề luôn sai.
 
 ## Ghi chú
-- AI coding assistant: Người 1 dùng Codex cho `env.py`; Người 2 dùng Claude Code cho `verifier.py`, `test_verifier.py`, `analyze_data.py`, chạy và phân tích dataset; TODO (Người 3).
-- Dữ liệu/nguồn ngoài: TODO (nguồn + license), hoặc "không dùng".
+- AI coding assistant: Người 1 dùng Codex cho `env.py`; Người 2 dùng Claude Code cho `verifier.py`, `test_verifier.py`, `analyze_data.py`, chạy và phân tích dataset; Người 3 dùng Claude Code cho `generate.py`, `test_generate.py` và khung README.
+- Dữ liệu/nguồn ngoài: không dùng. Mọi đề do `env.reset(seed)` sinh ra.
