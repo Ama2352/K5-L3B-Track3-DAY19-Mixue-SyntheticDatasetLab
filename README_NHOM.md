@@ -26,25 +26,28 @@ Lệnh chạy pipeline (đối chiếu số liệu với các file sinh ra trong
 ```bash
 python generate.py --n 25 --k 4 --seed 0 --model qwen3:4b-instruct --temperature 0.7
 cat data/stats.json
-wc -l data/kept.jsonl data/rejected.jsonl
+wc -l data/kept.jsonl data/rejected.jsonl data/dataset.jsonl
 python analyze_data.py          # trùng lặp, kiểu đề, mọi lỗi -> data/analysis.json
+python replay_data.py data      # lọc lại từ output đã lưu, không gọi model
 ```
+
+Dữ liệu sinh bằng `generate.py` trước PR #8. Sau khi PR #8 thêm bước khử trùng (`dataset.jsonl`) và trường `violations`, `data/` được lọc lại bằng `replay_data.py`: 100 output đã lưu đi lại qua `generate.run` với verifier hiện tại, không gọi model. `kept.jsonl` không đổi byte nào; `rejected.jsonl` chỉ thêm trường `violations`; mọi số cũ trong `stats.json` giữ nguyên.
 
 Chạy trên MacBook Air 8 GB, Ollama 0.23.1. Theo log Ollama, mỗi lượt mất 5–85 giây (trung vị khoảng 8 giây, 90% lượt dưới 25 giây); tổng thời gian model xử lý 100 lượt khoảng 19 phút. Tính theo đồng hồ, lần chạy kéo dài từ 17:50 đến 20:35 vì giữa các lượt có những quãng dài không có request nào (dài nhất 54 phút, 18:06–19:01).
 
-| Sinh | Giữ (PASS) | Loại (FAIL) | Pass rate | Task có cả PASS lẫn FAIL |
-|---|---|---|---|---|
-| 100 | 55 | 45 | 55.0% | 1/25 |
+| Sinh | Giữ (PASS) | Giữ sau khử trùng | Loại (FAIL) | Pass rate | Task có cả PASS lẫn FAIL |
+|---|---|---|---|---|---|
+| 100 | 55 | 15 | 45 | 55.0% | 1/25 |
 
 **Trùng lặp** (`data/analysis.json`): ở `temperature=0.7`, model gần như luôn trả cùng một lịch cho cả 4 lượt.
 22/25 đề có 4 output giống hệt nhau, 3 đề có 2 output khác nhau. 100 dòng chỉ là **28 lịch khác nhau** (15 PASS, 13 FAIL).
-Theo đề: 13 đề luôn PASS, 11 đề luôn FAIL, 1 đề có cả hai. `kept.jsonl` giữ nguyên các dòng trùng; muốn dùng để huấn luyện thì nên bỏ trùng theo `id` + lịch.
+Theo đề: 13 đề luôn PASS, 11 đề luôn FAIL, 1 đề có cả hai. `kept.jsonl` giữ mọi lượt PASS (55 dòng); `dataset.jsonl` là bản đã bỏ trùng theo `id` + lịch (15 dòng), dùng bản này để huấn luyện.
 
 Lý do loại (từ `stats.json` → `reject_reasons`, chỉ lỗi đầu tiên của mỗi output):
 - `slot_conflict` (trùng khung giờ): 25
 - `not_allowed` (ngoài khung cho phép): 20
 
-Đếm mọi lỗi bằng `violations()` (`analysis.json` → `all_violations_in_rejected`; một output có thể nhiều lỗi):
+Đếm mọi lỗi bằng `violations()` (`stats.json` → `all_violations`, khớp `analysis.json` → `all_violations_in_rejected`; một output có thể nhiều lỗi):
 `slot_conflict` 37, `not_allowed` 20, `order_violated` 4. Lỗi thứ tự không bao giờ là lỗi đầu nên bị `reject_reasons` che hoàn toàn.
 
 Kiểm chéo: chấm lại 100 dòng bằng `verify` và bằng một cài đặt tham chiếu độc lập (`reference_valid` trong `test_verifier.py`): khớp 100/100 (`reverify_mismatch` = `reference_mismatch` = 0).
