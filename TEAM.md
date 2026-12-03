@@ -45,6 +45,8 @@ Với đề `python env.py --seed 0`:
 
 Chạy `python -m unittest discover -v` để kiểm tra giao diện và tính tái lập. Chạy `python env.py --seed 0 --model qwen3:4b-instruct` để lấy một phản hồi thật khi Ollama đang chạy và đã có model.
 
+Bằng chứng environment ở commit `1d84184`. Chạy thử trên Ollama với `qwen3:4b-instruct`, một lượt mỗi seed từ 0 đến 19, nhiệt độ 0. Chấm sơ bộ theo các ràng buộc ở trên cho kết quả 12/20 PASS (60%), 4 lượt sai khung giờ cho phép và 4 lượt trùng khung giờ. Đây là số chạy thử của environment. Khi ghép verifier của Người 2, nhóm cần đo lại cho dataset nộp.
+
 Người 1 dùng Codex để triển khai và kiểm thử `env.py`.
 
 
