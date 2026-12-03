@@ -85,7 +85,7 @@ Người 1, phụ trách Environment. Triển khai [env.py](env.py), kiểm th�
 ### Bằng chứng
 
 - Bản Environment ban đầu ở commit `1d84184`. Chạy `python env.py --seed 0` hai lần để kiểm tra đề được tái lập. Chạy `python -m unittest discover -v` để kiểm tra tính tái lập, tính khả thi của đề và tham số gửi đến Ollama. Bản bổ sung tham số đạt 5/5 kiểm thử.
-- Chạy pilot với `qwen3:4b-instruct` ở nhiệt độ 0, một lượt cho mỗi đề có seed từ 0 đến 19. Chấm sơ bộ được 12/20 PASS (60%) và 8 FAIL, gồm 4 lượt sai khung giờ cho phép và 4 lượt trùng giờ.
+- Chạy pilot với `qwen3:4b-instruct` ở nhiệt độ 0, một lượt cho mỗi đề có seed từ 0 đến 19. Chấm sơ bộ được 12/20 PASS (60%) và 8 FAIL. Số liệu cuối cùng dùng `verifier.py` bản chính thức: lý do đầu tiên là trùng giờ ở 5 lượt và sai khung giờ cho phép ở 3 lượt (lần chấm sơ bộ ban đầu ghi 4 và 4).
 - Thử chức năng lấy mẫu với `qwen2.5:1.5b` trên đề seed 0, ở nhiệt độ 0.7 với seed model từ 0 đến 3. Có 2 lịch khác nhau trong 4 lượt, cả 4 lượt FAIL khi chấm sơ bộ.
 - Dataset nộp dùng `qwen3:4b-instruct` với 25 đề, mỗi đề 4 lượt ở nhiệt độ 0.7. Verifier của nhóm ghi nhận 13 đề luôn PASS, 11 đề luôn FAIL và **1/25 đề có cả PASS lẫn FAIL** ([`data/analysis.json`](data/analysis.json), trường `tasks_mixed`).
 
@@ -108,7 +108,7 @@ Người 2, phụ trách Verifier. Theo thống nhất của nhóm, Người 2 c
 
 - Verifier: commit `cb87315`, merge vào `main` qua PR #2 (`6463b71`).
 - `python test_verifier.py` → `Tổng 42 ca · v1 đúng 42/42 · v0 ngây thơ: chấm ngược kết quả 6, crash 18`.
-- `python -m unittest discover` → `Ran 11 tests ... OK`.
+- `python -m unittest discover` → `Ran 14 tests ... OK`.
 - `python verifier.py --seed 0 '{"A":7,"B":4,"C":6,"D":1,"E":2,"F":3}'` → `PASS ok`; đổi `"B":3` → `FAIL slot_conflict: B, F share slot 3`.
 - `python generate.py --n 25 --k 4 --seed 0 --model qwen3:4b-instruct --temperature 0.7` → [data/stats.json](data/stats.json): `generated` 100, `kept` 55, `rejected` 45.
 - `python analyze_data.py` → [data/analysis.json](data/analysis.json): `reverify_mismatch` 0, `reference_mismatch` 0, `unique_outputs` 28.
