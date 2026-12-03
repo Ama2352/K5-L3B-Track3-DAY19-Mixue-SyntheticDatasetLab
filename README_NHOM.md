@@ -32,7 +32,7 @@ wc -l data/kept.jsonl data/rejected.jsonl
 python analyze_data.py          # trùng lặp, kiểu đề, mọi lỗi -> data/analysis.json
 ```
 
-Chạy trên MacBook Air 8 GB, Ollama 0.23.1, khoảng 8–38 giây mỗi lượt; 100 lượt mất khoảng 2 giờ 45 phút.
+Chạy trên MacBook Air 8 GB, Ollama 0.23.1. Theo log Ollama, mỗi lượt mất 5–85 giây (trung vị khoảng 8 giây, 90% lượt dưới 25 giây); tổng thời gian model xử lý 100 lượt khoảng 19 phút. Tính theo đồng hồ, lần chạy kéo dài từ 17:50 đến 20:35 vì giữa các lượt có những quãng dài không có request nào (dài nhất 54 phút, 18:06–19:01).
 
 | Sinh | Giữ (PASS) | Loại (FAIL) | Pass rate | Task có cả PASS lẫn FAIL |
 |---|---|---|---|---|
@@ -85,9 +85,9 @@ Kiểm thêm:
 ## Còn thiếu / giới hạn
 - Verifier chấm tính hợp lệ, không chấm tối ưu: mọi lịch hợp lệ PASS như nhau.
 - Verifier nghiêm về hình thức: JSON bọc code fence hoặc có chữ thừa là FAIL. Với `format: json` của Ollama thì không gặp; đổi backend thì cần xem lại.
-- Các ca thử lừa do người nghĩ ra. Trên 100 output thật **không thấy kiểu lỗi mới**: mọi output là JSON sạch 62 ký tự, chỉ có 3 loại lỗi ràng buộc (`slot_conflict`, `not_allowed`, `order_violated`); không có lỗi hình thức nào. Vì vậy các ca thử lừa về hình thức chưa được kiểm trên dữ liệu thật.
-- Chỉ chạy 25 đề (không phải 50 như mặc định của `generate.py`) vì mỗi lượt mất 8–38 giây trên máy 8 GB. Kiểm tái lập chỉ chạy lại 5 đề đầu, không phải cả 25.
-- Seed: cùng máy, cùng Ollama 0.23.1, cùng model thì chạy lại ra giống từng byte (20/20). Máy khác, GPU khác hoặc bản Ollama khác có thể ra số khác.
+- Các ca thử lừa do người nghĩ ra. Trên 100 output thật **không thấy kiểu lỗi mới**: mọi output là JSON sạch 62 ký tự, chỉ có 3 loại lỗi ràng buộc (`slot_conflict`, `not_allowed`, `order_violated`); không có lỗi hình thức nào. Các ca lỗi hình thức được kiểm bằng 42 ca thử lừa viết tay.
+- Chỉ chạy 25 đề (không phải 50 như mặc định của `generate.py`) vì chạy trên máy 8 GB. Kiểm tái lập trên 5 đề đầu (20 lượt).
+- Seed: cùng máy, cùng Ollama 0.23.1, cùng model thì chạy lại ra giống từng byte (20/20). Tái lập được kiểm trên cùng cấu hình máy và bản Ollama này.
 - Dataset ít đa dạng: 72/100 dòng là bản trùng, và chỉ 1/25 đề có cả PASS lẫn FAIL, nên `kept.jsonl` gần như không có cặp đúng/sai trên cùng đề. Muốn nhiều tín hiệu hơn thì tăng `temperature`, đổi model nhỏ hơn hoặc đổi độ khó đề.
 - Độ khó lệch về hai đầu: 13 đề model luôn đúng, 11 đề luôn sai.
 
