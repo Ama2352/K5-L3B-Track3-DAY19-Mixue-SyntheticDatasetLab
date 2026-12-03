@@ -34,3 +34,5 @@ Mở [`guide/index.html`](guide/index.html) trong trình duyệt (chạy offline
 "hiểu thêm" có tương tác, công cụ, cách nộp, **24 tài liệu đọc thêm** và hỏi đáp.
 
 [![Guide tương tác LAB 19](assets/guide-preview.png)](guide/index.html)
+
+Người 1 dùng Codex để triển khai và kiểm thử environment. Giao diện tích hợp và ví dụ PASS/FAIL nằm trong [TEAM.md](TEAM.md#giao-diện-xếp-lịch-ca-mixue).
