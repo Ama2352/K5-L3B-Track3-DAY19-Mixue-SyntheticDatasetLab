@@ -104,7 +104,7 @@ Có dùng AI coding assistant (Claude Code) để viết code và ca thử; các
 
 ### Bằng chứng
 
-- Commit trên nhánh `NguyenThaoQuyen`.
+- Commit `cb87315`, merge vào `main` qua PR #2 (`6463b71`).
 - `python test_verifier.py` → dòng cuối `Tổng 42 ca · v1 đúng 42/42 · v0 ngây thơ: chấm ngược kết quả 6, crash 18`.
 - `python -m unittest discover` → `Ran 10 tests ... OK` (gồm 5 test env của Người 1).
 - `python verifier.py --seed 0 '{"A":7,"B":4,"C":6,"D":1,"E":2,"F":3}'` → `PASS ok`; đổi `"B":3` → `FAIL slot_conflict: B, F share slot 3`.
