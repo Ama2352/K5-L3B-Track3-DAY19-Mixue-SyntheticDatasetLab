@@ -6,10 +6,10 @@ Hai phần: **environment** (task + verifier) và **dataset** (sinh → chấm �
 
 ## Thông tin nhóm
 
-- Tên nhóm (`TenNhom`, không dấu, không khoảng trắng):
-- Lớp: `L3A` / `L3B`
-- Nơi nộp (repo, notebook hoặc thư mục; hình thức tự do, miễn người khác mở ra và hiểu được):
-- Task nhóm chọn:
+- Tên nhóm (`TenNhom`, không dấu, không khoảng trắng): Mixue
+- Lớp: `L3B`
+- Nơi nộp (repo, notebook hoặc thư mục; hình thức tự do, miễn người khác mở ra và hiểu được): [K5-L3B-Track3-DAY19-Mixue-SyntheticDatasetLab](https://github.com/Ama2352/K5-L3B-Track3-DAY19-Mixue-SyntheticDatasetLab)
+- Task nhóm chọn: Xếp lịch 6 công việc trong 7 khung giờ cho một ca tại quán Mixue, theo khung giờ cho phép và ràng buộc thứ tự.
 
 ## Thành viên
 
@@ -23,9 +23,9 @@ Vai do nhóm tự chia theo hai phần của lab:
 
 | STT | Họ và tên | MSSV | Vai |
 | --: | --------- | ---- | --- |
-|   1 |           |      |     |
-|   2 |           |      |     |
-|   3 |           |      |     |
+|   1 | Hồ Nguyễn Minh Sang | 2A202603905 | Environment |
+|   2 | Nguyễn Thảo Quyên | 2A202603895 | Verifier |
+|   3 | Vũ Ngọc Quỳnh Anh | 2A202603875 | Dataset và README |
 
 ## Giao diện xếp lịch ca Mixue
 
