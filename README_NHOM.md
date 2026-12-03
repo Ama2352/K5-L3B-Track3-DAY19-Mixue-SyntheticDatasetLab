@@ -26,23 +26,41 @@ Task không đúng cấu trúc của `env.reset` cho `bad_task` (lỗi phía env
 Lệnh chạy pipeline (đối chiếu số liệu với các file sinh ra trong cùng lần chạy):
 
 ```bash
-python generate.py --n TODO --k 4 --seed TODO --temperature 0.7
+python generate.py --n 25 --k 4 --seed 0 --model qwen3:4b-instruct --temperature 0.7
 cat data/stats.json
 wc -l data/kept.jsonl data/rejected.jsonl
+python analyze_data.py          # trùng lặp, kiểu đề, mọi lỗi -> data/analysis.json
 ```
+
+Chạy trên MacBook Air 8 GB, Ollama 0.23.1, khoảng 8–38 giây mỗi lượt; 100 lượt mất khoảng 2 giờ 45 phút.
 
 | Sinh | Giữ (PASS) | Loại (FAIL) | Pass rate | Task có cả PASS lẫn FAIL |
 |---|---|---|---|---|
-| TODO | TODO | TODO | TODO | TODO |
+| 100 | 55 | 45 | 55.0% | 1/25 |
 
-Lý do loại (từ `stats.json` → `reject_reasons`):
-- TODO
+**Trùng lặp** (`data/analysis.json`): ở `temperature=0.7`, model gần như luôn trả cùng một lịch cho cả 4 lượt.
+22/25 đề có 4 output giống hệt nhau, 3 đề có 2 output khác nhau. 100 dòng chỉ là **28 lịch khác nhau** (15 PASS, 13 FAIL).
+Theo đề: 13 đề luôn PASS, 11 đề luôn FAIL, 1 đề có cả hai. `kept.jsonl` giữ nguyên các dòng trùng; muốn dùng để huấn luyện thì nên bỏ trùng theo `id` + lịch.
+
+Lý do loại (từ `stats.json` → `reject_reasons`, chỉ lỗi đầu tiên của mỗi output):
+- `slot_conflict` (trùng khung giờ): 25
+- `not_allowed` (ngoài khung cho phép): 20
+
+Đếm mọi lỗi bằng `violations()` (`analysis.json` → `all_violations_in_rejected`; một output có thể nhiều lỗi):
+`slot_conflict` 37, `not_allowed` 20, `order_violated` 4. Lỗi thứ tự không bao giờ là lỗi đầu nên bị `reject_reasons` che hoàn toàn.
+
+Kiểm chéo: chấm lại 100 dòng bằng `verify` và bằng một cài đặt tham chiếu độc lập (`reference_valid` trong `test_verifier.py`): khớp 100/100 (`reverify_mismatch` = `reference_mismatch` = 0).
+
+Tái lập: chạy lại 5 đề đầu cùng tham số (`python generate.py --n 5 --k 4 --seed 0 --model qwen3:4b-instruct --temperature 0.7 --out /tmp/rerun`):
+20/20 dòng khớp từng byte (output, verdict, reason) với 20 dòng đầu của `data/`.
 
 Vài mẫu bị loại (trích từ `data/rejected.jsonl`):
 
 | id | output (rút gọn) | lý do |
 |---|---|---|
-| TODO | TODO | TODO |
+| seed-0 | `{"A":7,"B":3,"C":6,"D":1,"E":2,"F":3}` | `slot_conflict: B, F share slot 3` |
+| seed-6 | `{"A":7,"B":5,"C":1,"D":6,"E":2,"F":3}` | `not_allowed: F=3 not in [6, 7]` |
+| seed-19 | `{"A":6,"B":1,"C":5,"D":7,"E":6,"F":2}` | `slot_conflict: A, E share slot 6`; `violations()` còn thấy `order_violated` |
 
 ## Đã thử lừa verifier
 Cách làm: viết trước một verifier ngây thơ (**v0**: `json.loads` rồi kiểm khung giờ, trùng giờ, thứ tự, không kiểm khoá và kiểu), viết 42 ca tấn công, chạy cả v0 và verifier nộp (**v1**) trên cùng ca.
@@ -67,11 +85,12 @@ Kiểm thêm:
 ## Còn thiếu / giới hạn
 - Verifier chấm tính hợp lệ, không chấm tối ưu: mọi lịch hợp lệ PASS như nhau.
 - Verifier nghiêm về hình thức: JSON bọc code fence hoặc có chữ thừa là FAIL. Với `format: json` của Ollama thì không gặp; đổi backend thì cần xem lại.
-- Các ca thử lừa do người nghĩ ra; TODO (Người 2, sau khi có dataset): ghi kiểu lỗi mới thấy trong `data/rejected.jsonl`, hoặc "không thấy kiểu lỗi mới".
-- TODO: phần nào chưa chạy, ghi đúng tình trạng.
-- Model có seed hay không: nếu model không tôn trọng seed (API, sampling) thì chạy lại có thể ra số khác. Ghi rõ ở đây.
-- TODO: verifier còn bỏ sót loại lỗi nào; dataset lệch về kiểu task nào.
+- Các ca thử lừa do người nghĩ ra. Trên 100 output thật **không thấy kiểu lỗi mới**: mọi output là JSON sạch 62 ký tự, chỉ có 3 loại lỗi ràng buộc (`slot_conflict`, `not_allowed`, `order_violated`); không có lỗi hình thức nào. Vì vậy các ca thử lừa về hình thức chưa được kiểm trên dữ liệu thật.
+- Chỉ chạy 25 đề (không phải 50 như mặc định của `generate.py`) vì mỗi lượt mất 8–38 giây trên máy 8 GB. Kiểm tái lập chỉ chạy lại 5 đề đầu, không phải cả 25.
+- Seed: cùng máy, cùng Ollama 0.23.1, cùng model thì chạy lại ra giống từng byte (20/20). Máy khác, GPU khác hoặc bản Ollama khác có thể ra số khác.
+- Dataset ít đa dạng: 72/100 dòng là bản trùng, và chỉ 1/25 đề có cả PASS lẫn FAIL, nên `kept.jsonl` gần như không có cặp đúng/sai trên cùng đề. Muốn nhiều tín hiệu hơn thì tăng `temperature`, đổi model nhỏ hơn hoặc đổi độ khó đề.
+- Độ khó lệch về hai đầu: 13 đề model luôn đúng, 11 đề luôn sai.
 
 ## Ghi chú
-- AI coding assistant: TODO (công cụ nào, dùng cho phần nào).
+- AI coding assistant: Người 1 dùng Codex cho `env.py`; Người 2 dùng Claude Code cho `verifier.py`, `test_verifier.py`, `analyze_data.py`, chạy và phân tích dataset; TODO (Người 3).
 - Dữ liệu/nguồn ngoài: TODO (nguồn + license), hoặc "không dùng".

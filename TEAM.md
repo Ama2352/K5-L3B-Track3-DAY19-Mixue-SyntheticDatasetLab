@@ -100,12 +100,13 @@ Phần 1: verifier. File: `verifier.py`, `test_verifier.py`, `docs/verifier_repo
 
 Thử lừa: 42 ca viết tay, chạy song song với verifier ngây thơ v0 (`json.loads` rồi kiểm ràng buộc). v0 chấm PASS nhầm 6 ca (`true` thay `1`, `1.0`, khoá trùng, khoá thừa `"verdict": "PASS"`, khoá `G`, output nhồi khoảng trắng) và crash 18 ca; `verifier.py` đúng 42/42. Đối chiếu vét cạn với cài đặt tham chiếu trên seed 0–199 khớp hết. Tự kiểm trên 40 output thật (qwen2.5 3b/1.5b, không phải model của nhóm) khớp tham chiếu 40/40, và phát hiện `reason` che vi phạm thứ tự ở 13/28 output FAIL, vá bằng `violations()`. Chi tiết và giới hạn: `docs/verifier_report.md`.
 
-Có dùng AI coding assistant (Claude Code) để viết code và ca thử; các con số trên lấy từ lệnh chạy bên dưới.
+Chạy pipeline sinh dataset và viết `analyze_data.py` (trùng lặp, mọi lỗi, đối chiếu verifier). Có dùng AI coding assistant (Claude Code) để viết code, ca thử và phân tích; các con số trên lấy từ lệnh chạy bên dưới.
 
 ### Bằng chứng
 
 - Commit `cb87315`, merge vào `main` qua PR #2 (`6463b71`).
 - `python test_verifier.py` → dòng cuối `Tổng 42 ca · v1 đúng 42/42 · v0 ngây thơ: chấm ngược kết quả 6, crash 18`.
-- `python -m unittest discover` → `Ran 10 tests ... OK` (gồm 5 test env của Người 1).
+- `python -m unittest discover` → `Ran 11 tests ... OK` (gồm 5 test env của Người 1, 1 test pipeline và 5 test verifier).
 - `python verifier.py --seed 0 '{"A":7,"B":4,"C":6,"D":1,"E":2,"F":3}'` → `PASS ok`; đổi `"B":3` → `FAIL slot_conflict: B, F share slot 3`.
-- Số trên output thật cần Ollama và model qwen2.5; chưa chạy với `qwen3:4b-instruct` của nhóm.
+- Dataset (nhóm thống nhất để Người 2 chạy): `python generate.py --n 25 --k 4 --seed 0 --model qwen3:4b-instruct --temperature 0.7` → `data/stats.json`: sinh 100, giữ 55, loại 45 (`slot_conflict` 25, `not_allowed` 20). `python analyze_data.py` → `data/analysis.json`: chấm lại bằng `verify` và bằng cài đặt tham chiếu đều khớp 100/100, 28 lịch khác nhau, `order_violated` 4 bị che sau lỗi đầu. Chạy lại 5 đề đầu khớp từng byte 20/20.
+- Số trên 40 output qwen2.5 (3b/1.5b) ở phần thử lừa là trước khi có dataset, không phải model của nhóm.

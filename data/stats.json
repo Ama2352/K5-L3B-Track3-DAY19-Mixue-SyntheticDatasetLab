@@ -1,0 +1,16 @@
+{
+  "seed": 0,
+  "tasks": 25,
+  "attempts_per_task": 4,
+  "generated": 100,
+  "kept": 55,
+  "rejected": 45,
+  "pass_rate": 0.55,
+  "tasks_with_pass_and_fail": 1,
+  "reject_reasons": {
+    "slot_conflict": 25,
+    "not_allowed": 20
+  },
+  "model": "qwen3:4b-instruct",
+  "temperature": 0.7
+}

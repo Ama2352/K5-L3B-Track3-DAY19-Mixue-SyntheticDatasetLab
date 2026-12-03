@@ -1,0 +1,22 @@
+{
+  "rows": 100,
+  "tasks": 25,
+  "unique_outputs": 28,
+  "unique_pass": 15,
+  "unique_fail": 13,
+  "duplicate_rows": 72,
+  "tasks_by_distinct_outputs": {
+    "1": 22,
+    "2": 3
+  },
+  "tasks_all_pass": 13,
+  "tasks_all_fail": 11,
+  "tasks_mixed": 1,
+  "all_violations_in_rejected": {
+    "slot_conflict": 37,
+    "not_allowed": 20,
+    "order_violated": 4
+  },
+  "reverify_mismatch": 0,
+  "reference_mismatch": 0
+}
