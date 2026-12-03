@@ -45,6 +45,8 @@ Với đề `python env.py --seed 0`:
 
 Chạy `python -m unittest discover -v` để kiểm tra giao diện và tính tái lập. Chạy `python env.py --seed 0 --model qwen3:4b-instruct` để lấy một phản hồi thật khi Ollama đang chạy và đã có model.
 
+Để đo tỉ lệ đề có cả PASS lẫn FAIL, giữ nguyên đề và chạy 4 lượt ở `temperature=0.7` với seed model lần lượt là 0, 1, 2 và 3. Ví dụ lượt đầu: `python env.py --seed 0 --model qwen2.5:1.5b --model-seed 0 --temperature 0.7`. Trong pipeline, dùng cùng `task["prompt"]` cho cả 4 lượt và truyền `seed=model_seed, temperature=0.7` vào `call_model`. Tính chỉ số từ verdict của từng đề vì các lượt lấy mẫu vẫn có thể trùng output hoặc cùng verdict.
+
 Bằng chứng environment ở commit `1d84184`. Chạy thử trên Ollama với `qwen3:4b-instruct`, một lượt mỗi seed từ 0 đến 19, nhiệt độ 0. Chấm sơ bộ theo các ràng buộc ở trên cho kết quả 12/20 PASS (60%), 4 lượt sai khung giờ cho phép và 4 lượt trùng khung giờ. Đây là số chạy thử của environment. Khi ghép verifier của Người 2, nhóm cần đo lại cho dataset nộp.
 
 Người 1 dùng Codex để triển khai và kiểm thử `env.py`.
@@ -67,3 +69,21 @@ Task làm gì và verifier kiểm điều kiện nào. Ca đã thử lừa: veri
 ### Bằng chứng
 
 Đường dẫn file hoặc mã commit. Một lệnh hoặc một lần chạy người khác tính lại được (số sinh, số giữ, số loại). Phần chưa chạy: ghi đúng tình trạng trong mục này và trong README.
+
+## HoNguyenMinhSang-2A202603905
+
+### Phần việc phụ trách
+
+Người 1, phụ trách Environment. Triển khai [env.py](env.py), kiểm thử trong [test_env.py](test_env.py) và ghi giao diện tích hợp để nhóm nối verifier và pipeline.
+
+### Đóng góp cụ thể
+
+- Viết `reset(seed)` để sinh đề xếp 6 công việc vào 7 khung giờ. Cùng seed cho cùng đề, và mỗi đề có ít nhất một lịch hợp lệ. Lịch đạt yêu cầu khi có đủ mã việc, mỗi việc dùng một khung giờ được phép, không trùng giờ và thỏa thứ tự bắt buộc.
+- Nối Ollama với `call_model` và chuyển nguyên văn phản hồi qua `step` để verifier chấm. Thêm cấu hình nhiệt độ và seed model để lấy nhiều mẫu trên cùng một đề.
+- Cung cấp ví dụ lịch PASS và lịch FAIL do B và F trùng khung 3 trên đề seed 0 để Người 2 kiểm thử. Dùng Codex để triển khai và kiểm thử environment.
+
+### Bằng chứng
+
+- Bản Environment ban đầu ở commit `1d84184`. Chạy `python env.py --seed 0` hai lần để kiểm tra đề được tái lập. Chạy `python -m unittest discover -v` để kiểm tra tính tái lập, tính khả thi của đề và tham số gửi đến Ollama. Bản bổ sung tham số đạt 5/5 kiểm thử.
+- Chạy pilot với `qwen3:4b-instruct` ở nhiệt độ 0, một lượt cho mỗi đề có seed từ 0 đến 19. Chấm sơ bộ được 12/20 PASS (60%) và 8 FAIL, gồm 4 lượt sai khung giờ cho phép và 4 lượt trùng giờ.
+- Chạy `qwen2.5:1.5b` trên đề seed 0 ở nhiệt độ 0.7 với seed model từ 0 đến 3. Có 2 lịch khác nhau trong 4 lượt, cả 4 lượt FAIL khi chấm sơ bộ. Chưa đo tỉ lệ đề có cả PASS lẫn FAIL trên nhiều đề bằng verifier của nhóm.
