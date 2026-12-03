@@ -45,7 +45,7 @@ Với đề `python env.py --seed 0`:
 
 Chạy `python -m unittest discover -v` để kiểm tra giao diện và tính tái lập. Chạy `python env.py --seed 0 --model qwen3:4b-instruct` để lấy một phản hồi thật khi Ollama đang chạy và đã có model.
 
-Để đo tỉ lệ đề có cả PASS lẫn FAIL, giữ nguyên đề và chạy 4 lượt ở `temperature=0.7` với seed model lần lượt là 0, 1, 2 và 3. Ví dụ lượt đầu: `python env.py --seed 0 --model qwen2.5:1.5b --model-seed 0 --temperature 0.7`. Trong pipeline, dùng cùng `task["prompt"]` cho cả 4 lượt và truyền `seed=model_seed, temperature=0.7` vào `call_model`. Tính chỉ số từ verdict của từng đề vì các lượt lấy mẫu vẫn có thể trùng output hoặc cùng verdict.
+Để đo tỉ lệ đề có cả PASS lẫn FAIL, giữ nguyên đề và chạy 4 lượt ở `temperature=0.7` với seed model lần lượt là 0, 1, 2 và 3. Ví dụ lượt đầu: `python env.py --seed 0 --model qwen3:4b-instruct --model-seed 0 --temperature 0.7`. Trong pipeline, dùng cùng `task["prompt"]` cho cả 4 lượt và truyền `seed=model_seed, temperature=0.7` vào `call_model`. Tính chỉ số từ verdict của từng đề vì các lượt lấy mẫu vẫn có thể trùng output hoặc cùng verdict.
 
 Bằng chứng environment ở commit `1d84184`. Lần chấm sơ bộ trên 20 đề cho kết quả 12/20 PASS. Khi chạy lại cùng cấu hình và chấm bằng `verifier.py` tại commit `6463b71`, kết quả là 12/20 PASS (60%). Trong 8 lượt FAIL, lý do đầu tiên verifier trả về là `slot_conflict` ở 5 lượt và `not_allowed` ở 3 lượt. Cấu hình và kết quả chạy lại được ghi trong README.
 
@@ -86,7 +86,8 @@ Người 1, phụ trách Environment. Triển khai [env.py](env.py), kiểm th�
 
 - Bản Environment ban đầu ở commit `1d84184`. Chạy `python env.py --seed 0` hai lần để kiểm tra đề được tái lập. Chạy `python -m unittest discover -v` để kiểm tra tính tái lập, tính khả thi của đề và tham số gửi đến Ollama. Bản bổ sung tham số đạt 5/5 kiểm thử.
 - Chạy pilot với `qwen3:4b-instruct` ở nhiệt độ 0, một lượt cho mỗi đề có seed từ 0 đến 19. Chấm sơ bộ được 12/20 PASS (60%) và 8 FAIL, gồm 4 lượt sai khung giờ cho phép và 4 lượt trùng giờ.
-- Chạy `qwen2.5:1.5b` trên đề seed 0 ở nhiệt độ 0.7 với seed model từ 0 đến 3. Có 2 lịch khác nhau trong 4 lượt, cả 4 lượt FAIL khi chấm sơ bộ. Chưa đo tỉ lệ đề có cả PASS lẫn FAIL trên nhiều đề bằng verifier của nhóm.
+- Thử chức năng lấy mẫu với `qwen2.5:1.5b` trên đề seed 0, ở nhiệt độ 0.7 với seed model từ 0 đến 3. Có 2 lịch khác nhau trong 4 lượt, cả 4 lượt FAIL khi chấm sơ bộ.
+- Dataset nộp dùng `qwen3:4b-instruct` với 25 đề, mỗi đề 4 lượt ở nhiệt độ 0.7. Verifier của nhóm ghi nhận 13 đề luôn PASS, 11 đề luôn FAIL và **1/25 đề có cả PASS lẫn FAIL** ([`data/analysis.json`](data/analysis.json), trường `tasks_mixed`).
 
 ## NguyenThaoQuyen-2A202603895
 
