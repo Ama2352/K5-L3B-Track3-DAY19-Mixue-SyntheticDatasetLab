@@ -11,6 +11,12 @@
     "slot_conflict": 25,
     "not_allowed": 20
   },
+  "all_violations": {
+    "slot_conflict": 37,
+    "not_allowed": 20,
+    "order_violated": 4
+  },
+  "dataset_unique": 15,
   "model": "qwen3:4b-instruct",
   "temperature": 0.7
 }

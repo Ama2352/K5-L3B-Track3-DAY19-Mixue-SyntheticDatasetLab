@@ -100,8 +100,8 @@ Người 2, phụ trách Verifier. Theo thống nhất của nhóm, Người 2 c
 - **Thử lừa verifier.** Viết 42 ca tấn công và chạy song song với verifier ngây thơ v0 (`json.loads` rồi kiểm ràng buộc). v0 chấm PASS nhầm 6 ca (`true` thay `1`, `1.0`, khoá trùng, khoá thừa `"verdict": "PASS"`, khoá `G`, output nhồi khoảng trắng) và crash 18 ca; `verifier.py` đúng 42/42. Vá bằng kiểm kiểu số nguyên loại bool, `object_pairs_hook` bắt khoá trùng, so tập khoá chính xác, giới hạn 2000 ký tự và bắt mọi lỗi parse.
 - **Kiểm chéo verifier.** Đối chiếu vét cạn với cài đặt tham chiếu độc lập trên seed 0–199: khớp toàn bộ. Kiểm thêm trên 40 output của `qwen2.5:3b` và `qwen2.5:1.5b`: khớp 40/40, và phát hiện `reason` chỉ ghi lỗi đầu nên che vi phạm thứ tự ở 13/28 output FAIL; vá bằng `violations()`.
 - **Dataset.** Chạy `generate.py` với `qwen3:4b-instruct`, 25 đề × 4 lượt ở `temperature=0.7`: sinh 100, giữ 55, loại 45. Lý do loại đầu tiên: `slot_conflict` 25, `not_allowed` 20; đếm mọi lỗi: `slot_conflict` 37, `not_allowed` 20, `order_violated` 4.
-- **Phân tích.** Viết `analyze_data.py`: chấm lại 100 dòng bằng `verify` và bằng cài đặt tham chiếu đều khớp 100/100; 100 dòng gồm 28 lịch khác nhau (15 PASS, 13 FAIL); 13 đề luôn PASS, 11 đề luôn FAIL, 1 đề có cả hai. Chạy lại 5 đề đầu cùng tham số: 20/20 dòng khớp từng byte.
-- Dùng AI coding assistant (Claude Code) để viết code, ca thử và phân tích.
+- **Phân tích.** Viết `analyze_data.py` và `replay_data.py`. `analyze_data.py` chấm lại 100 dòng bằng `verify` và bằng cài đặt tham chiếu đều khớp 100/100; 100 dòng gồm 28 lịch khác nhau (15 PASS, 13 FAIL); 13 đề luôn PASS, 11 đề luôn FAIL, 1 đề có cả hai. Chạy lại 5 đề đầu cùng tham số: 20/20 dòng khớp từng byte.
+- Dùng AI coding assistant (Claude Code) để viết code.
 
 ### Bằng chứng
 
@@ -111,3 +111,4 @@ Người 2, phụ trách Verifier. Theo thống nhất của nhóm, Người 2 c
 - `python verifier.py --seed 0 '{"A":7,"B":4,"C":6,"D":1,"E":2,"F":3}'` → `PASS ok`; đổi `"B":3` → `FAIL slot_conflict: B, F share slot 3`.
 - `python generate.py --n 25 --k 4 --seed 0 --model qwen3:4b-instruct --temperature 0.7` → [data/stats.json](data/stats.json): `generated` 100, `kept` 55, `rejected` 45.
 - `python analyze_data.py` → [data/analysis.json](data/analysis.json): `reverify_mismatch` 0, `reference_mismatch` 0, `unique_outputs` 28.
+- `python replay_data.py data` (sau khi merge PR #8): lọc lại 100 output đã lưu qua `generate.run` mới, không gọi model → `kept.jsonl` không đổi, `dataset.jsonl` 15 lịch đã khử trùng, `stats.json` thêm `all_violations` và `dataset_unique` 15.
