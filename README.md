@@ -39,4 +39,4 @@ Mở [`guide/index.html`](guide/index.html) trong trình duyệt (chạy offline
 
 Người 1 dùng Codex để triển khai và kiểm thử environment. Giao diện tích hợp và ví dụ PASS/FAIL nằm trong [TEAM.md](TEAM.md#giao-diện-xếp-lịch-ca-mixue).
 
-Pilot kiểm tra độ khó dùng `qwen3:4b-instruct` trên Ollama, nhiệt độ 0, một lượt cho mỗi đề có seed từ 0 đến 19. Chấm bằng `verifier.py` tại commit `6463b71` được **12/20 PASS (60%)** và **8/20 FAIL**. Lỗi đầu tiên là trùng khung giờ ở 5 lượt và dùng khung giờ ngoài danh sách ở 3 lượt. Số liệu dataset nộp sẽ lấy từ lần chạy pipeline tích hợp.
+Pilot kiểm tra độ khó dùng `qwen3:4b-instruct` trên Ollama, nhiệt độ 0, một lượt cho mỗi đề có seed từ 0 đến 19. Chấm bằng `verifier.py` tại commit `6463b71` được **12/20 PASS (60%)** và **8/20 FAIL**. Lỗi đầu tiên là trùng khung giờ ở 5 lượt và dùng khung giờ ngoài danh sách ở 3 lượt. Số liệu dataset nộp xem [README_NHOM.md](README_NHOM.md) và [data/stats.json](data/stats.json).
